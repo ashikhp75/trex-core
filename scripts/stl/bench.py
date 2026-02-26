@@ -80,7 +80,7 @@ class STLBench(object):
                             default=7,
                             help='define the packet group ID')
 
-        args = parser.parse_args(tunables)
+        args, _ = parser.parse_known_args(tunables)
 
         size, vm, flow = args.size, args.vm, args.flow
         if size != "imix":
