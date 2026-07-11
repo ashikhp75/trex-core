@@ -57,6 +57,21 @@ def imix_static_streams():
     return streams
 
 
+def unique_static_streams(size, n):
+    # n distinct STATIC packets (each a unique src IP -> unique precomputed
+    # checksum). Tests how many unique static packets stay cache-resident
+    # before the working set spills out of L3. Equal pps weight per stream;
+    # start(mult) scales the whole set to line rate.
+    streams = []
+    for i in range(n):
+        a, b, c, d = 16 + ((i >> 24) & 0xff), (i >> 16) & 0xff, (i >> 8) & 0xff, i & 0xff
+        base = Ether() / IP(src="%d.%d.%d.%d" % (a, b, c, d), dst="48.0.0.1") / UDP(sport=1025, dport=12)
+        pad = max(0, size - len(base)) * b'\x00'
+        pkt = STLPktBuilder(pkt=base / pad)
+        streams.append(STLStream(packet=pkt, mode=STLTXCont(pps=1)))
+    return streams
+
+
 def get_streams(profile, vary):
     m = re.match(r'^(\d+)b$', profile)
     if m:
@@ -84,7 +99,17 @@ def main():
     ap.add_argument('--tx-port', type=int, default=None,
                     help='TX from this single port only (all DP cores on it). '
                          'On PCIe Gen5 one port can hit 400G TX; both cannot. Omit = bidirectional.')
+    ap.add_argument('--nstreams', type=int, default=0,
+                    help='send N unique static packets (one per stream) instead of --profile; '
+                         'measures how many unique static packets stay cache-resident')
+    ap.add_argument('--frame-size', type=int, default=64, help='frame size for --nstreams (default 64)')
     a = ap.parse_args()
+
+    def pick_streams():
+        if a.nstreams:
+            print("building %d unique static %dB packets..." % (a.nstreams, a.frame_size))
+            return unique_static_streams(a.frame_size, a.nstreams)
+        return get_streams(a.profile, a.vary)[0]
 
     c = STLClient(server=a.server)
     try:
@@ -101,7 +126,7 @@ def main():
             dp = c.get_server_system_info().get('dp_core_count', 0)
             core_mask = [(1 << dp) - 1] if dp else CORE_MASKS['split']
             print("single-port TX: %d DP cores, mask=%s" % (dp, hex(core_mask[0]) if isinstance(core_mask, list) else core_mask))
-            c.add_streams(get_streams(a.profile, a.vary)[0], ports=allp)
+            c.add_streams(pick_streams(), ports=allp)
         else:
             s0, s1 = get_streams(a.profile, a.vary)
             c.add_streams(s0, ports=dir0)
