@@ -43,11 +43,27 @@ def const_streams(size, vary):
     return [STLStream(packet=pkt, mode=STLTXCont(percentage=100))]
 
 
+def imix_static_streams():
+    # Same size/pps mix as stl/imix.py (60/590/1514 B at 28:16:4), but each
+    # stream is a STATIC packet — Scapy computes the checksum once at build
+    # time, so there is NO per-packet software checksum recompute on TX.
+    table = [(60, 28, 0.0), (590, 16, 0.1), (1514, 4, 0.2)]
+    streams = []
+    for size, pps, isg in table:
+        base = Ether() / IP(src="16.0.0.1", dst="48.0.0.1") / UDP(sport=1025, dport=12)
+        pad = max(0, size - len(base)) * b'\x00'
+        pkt = STLPktBuilder(pkt=base / pad)            # static -> checksum precomputed
+        streams.append(STLStream(isg=isg, packet=pkt, mode=STLTXCont(pps=pps)))
+    return streams
+
+
 def get_streams(profile, vary):
     m = re.match(r'^(\d+)b$', profile)
     if m:
         sz = int(m.group(1))
         return const_streams(sz, vary), const_streams(sz, vary)
+    if profile == 'imix_static':
+        return imix_static_streams(), imix_static_streams()
     p = STLProfile.load_py(os.path.join(STL_PROFILES, profile + '.py'))
     return p.get_streams(), p.get_streams()
 
