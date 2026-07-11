@@ -67,7 +67,7 @@ public:
 
     bool is_core_active(uint8_t core_id) const {
         assert(core_id < m_dp_core_count);
-        return ( (1 << core_id) & m_dp_core_mask );
+        return ( (1ULL << core_id) & m_dp_core_mask );
     }
 
     bool is_core_disabled(uint8_t core_id) const {
@@ -83,7 +83,7 @@ public:
             return false;
         }
         /* highest bit pushed to left and then -1 will give all the other bits on */
-        return ( (dp_core_mask & ( (1 << dp_core_count) - 1 ) ) != 0);
+        return ( (dp_core_mask & ( (1ULL << dp_core_count) - 1 ) ) != 0);
     }
 
 private:
