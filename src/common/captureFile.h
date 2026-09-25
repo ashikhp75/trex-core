@@ -39,7 +39,7 @@ typedef enum capture_type {
 } capture_type_e;
 
 #define MIN_PKT_SIZE  (14)
-#define MAX_PKT_SIZE  (9*1024+22) /* 9k IP +14+4 FCS +some spare */
+#define MAX_PKT_SIZE  (10*1024+22) /* 10k frame +14+4 FCS +some spare (raised from 9k) */
 
 #define READER_MAX_PACKET_SIZE MAX_PKT_SIZE
 

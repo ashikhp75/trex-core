@@ -49,7 +49,7 @@ limitations under the License.
 #define _1024_MBUF_SIZE 1024
 #define _2048_MBUF_SIZE 2048
 #define _4096_MBUF_SIZE 4096
-#define MAX_PKT_ALIGN_BUF_9K       (9*1024+64)
+#define MAX_PKT_ALIGN_BUF_9K       (10*1024+64)
 #define NUM_OF_POOLS 7
 
 #define MBUF_PKT_PREFIX ( sizeof(struct rte_mbuf) + RTE_PKTMBUF_HEADROOM )
